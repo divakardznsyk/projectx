@@ -2,16 +2,15 @@
   "expo": {
     "name": "Dandi",
     "slug": "dandi",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#EBEBEB",
+        "backgroundColor": "#E4E4E3",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "monochromeImage": "./assets/android-icon-foreground.png"
       },
       "package": "com.divakardznsyk.projectx",
       "allowBackup": false,
@@ -27,7 +26,8 @@
           "microphonePermission": false,
           "cameraPermission": "Dandi uses the camera to save photos to your days."
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

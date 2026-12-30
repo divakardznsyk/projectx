@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { inkNames, useTheme } from './theme';
-import { Pill } from './ui';
+import { Round } from './ui';
 
 // A stroke is { c: ink index, or -1 for eraser, p: [x, y, x, y...] } on a 1000x1000 page.
 const toPath = (p) => {
@@ -13,11 +13,13 @@ const toPath = (p) => {
 
 export function Doodle({ strokes, size, paper }) {
   const t = useTheme();
+  // Thumbnails get a heavier line so they stay visible.
+  const weight = size < 80 ? 40 : 18;
   return (
     <Svg width={size} height={size} viewBox="0 0 1000 1000">
       {strokes.map((s, i) => (
         <Path key={i} d={toPath(s.p)} fill="none" strokeLinecap="round" strokeLinejoin="round"
-          stroke={s.c < 0 ? paper || t.card : t.inks[s.c]} strokeWidth={s.c < 0 ? 70 : 16} />
+          stroke={s.c < 0 ? paper || t.bg : t.inks[s.c]} strokeWidth={s.c < 0 ? 80 : weight} />
       ))}
     </Svg>
   );
@@ -54,24 +56,23 @@ export function DrawPad({ strokes, onChange, size }) {
   });
 
   return (
-    <View style={{ alignItems: 'center', gap: 16 }}>
-      <View {...pan.panHandlers} accessible accessibilityLabel="Drawing area"
-        style={{ width: size, height: size, backgroundColor: t.card, borderRadius: 28, overflow: 'hidden' }}>
+    <View style={{ alignItems: 'center', gap: 16, paddingBottom: 16 }}>
+      <View {...pan.panHandlers} accessible accessibilityLabel="Drawing area" style={{ width: size, height: size, overflow: 'hidden' }}>
         <View pointerEvents="none"><Doodle strokes={strokes} size={size} /></View>
       </View>
-      <View style={{ flexDirection: 'row', backgroundColor: t.soft, borderRadius: 32, padding: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        <Round icon="undo" label="Undo" disabled={!strokes.length} onPress={() => onChange(strokes.slice(0, -1))} />
+        <Round icon="eraser" label="Eraser" filled={ink === -1} selected={ink === -1} onPress={() => setInk(ink === -1 ? 2 : -1)} />
+      </View>
+      <View style={{ flexDirection: 'row', backgroundColor: t.soft, borderRadius: 40, padding: 8 }}>
         {t.inks.map((color, i) => (
           <Pressable key={color} onPress={() => setInk(i)} accessibilityRole="button"
             accessibilityLabel={`${inkNames[i]} pen`} accessibilityState={{ selected: ink === i }}
-            style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center',
+            style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center',
               backgroundColor: ink === i ? t.card : 'transparent' }}>
-            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: color }} />
+            <View style={{ width: ink === i ? 28 : 20, height: ink === i ? 28 : 20, borderRadius: 14, backgroundColor: color }} />
           </Pressable>
         ))}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Pill label="Eraser" filled={ink === -1} onPress={() => setInk(ink === -1 ? 2 : -1)} />
-        <Pill label="Undo" disabled={!strokes.length} onPress={() => onChange(strokes.slice(0, -1))} />
       </View>
     </View>
   );

@@ -19,3 +19,10 @@ export function monthsSince(oldestKey, today = new Date()) {
     if (d <= oldest) return out;
   }
 }
+
+export const yearDays = (year) =>
+  Array.from({ length: (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 864e5 }, (_, i) => dayKey(new Date(year, 0, i + 1)));
+
+// The last `n` days ending today, oldest first.
+export const lastDays = (n, today = new Date()) =>
+  Array.from({ length: n }, (_, i) => dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - n + 1 + i)));

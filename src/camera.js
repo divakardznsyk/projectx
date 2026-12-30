@@ -22,3 +22,14 @@ export async function recoverPhoto() {
   const res = await ImagePicker.getPendingResultAsync();
   return res && !res.canceled && res.assets ? res.assets[0].uri : null;
 }
+
+// Goal pictures come from the gallery, through Android's own picker (no permission needed).
+export async function pickPicture() {
+  try {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    return res.canceled ? null : res.assets[0].uri;
+  } catch (e) {
+    Alert.alert("Couldn't open your pictures", String(e.message || e));
+    return null;
+  }
+}

@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { Alert, Image, Modal, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { deleteEntry, saveEntry } from './db';
-import { dayKey } from './dates';
+import { dayKey, fromKey } from './dates';
 import { Doodle, DrawPad } from './Drawing';
 import { takePhoto } from './camera';
-import { mono, useTheme } from './theme';
-import { Pill } from './ui';
+import Icon from './Icon';
+import { mono, monoBold, useTheme } from './theme';
+import { confirmDelete, Pill, Round, Sheet } from './ui';
 
 // `entry` is set when editing; `firstPhoto` is the shot taken by the + button.
 export default function Composer({ entry, firstPhoto, onClose }) {
   const t = useTheme();
-  const size = Math.min(useWindowDimensions().width - 40, 420);
+  const size = Math.min(useWindowDimensions().width - 48, 400);
   const [photo, setPhoto] = useState(entry?.photo ?? firstPhoto ?? null);
   const [text, setText] = useState(entry?.text ?? '');
   const [drawing, setDrawing] = useState(entry?.drawing ?? []);
@@ -19,9 +19,7 @@ export default function Composer({ entry, firstPhoto, onClose }) {
   const [busy, setBusy] = useState(false);
 
   const empty = !photo && !text.trim() && !drawing.length;
-  const dirty = entry
-    ? photo !== entry.photo || text !== entry.text || drawing !== entry.drawing
-    : !empty;
+  const dirty = entry ? photo !== entry.photo || text !== entry.text || drawing !== entry.drawing : !empty;
 
   const close = () => {
     if (drawingOpen) return setDrawingOpen(false);
@@ -43,50 +41,52 @@ export default function Composer({ entry, firstPhoto, onClose }) {
     }
   };
 
-  const remove = () =>
-    Alert.alert('Delete this entry?', "This can't be undone.", [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { deleteEntry(entry); onClose(); } },
-    ]);
+  const date = (entry ? fromKey(entry.day) : new Date()).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <Modal visible animationType="slide" onRequestClose={close}>
-      <SafeAreaProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12 }}>
-            <Pill label={drawingOpen ? 'Back' : 'Close'} onPress={close} />
-            {drawingOpen
-              ? <Pill label="Done" filled onPress={() => setDrawingOpen(false)} />
-              : <Pill label="Save" filled disabled={empty || busy} onPress={save} />}
-          </View>
-          {drawingOpen ? (
+    <Sheet onClose={close} full>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 12 }}>
+        {drawingOpen ? <View /> : <Round icon="close" label="Close" onPress={close} />}
+        <Round icon="check" filled label={drawingOpen ? 'Done drawing' : 'Save'} disabled={!drawingOpen && (empty || busy)}
+          onPress={drawingOpen ? () => setDrawingOpen(false) : save} />
+      </View>
+      <ScrollView scrollEnabled={!drawingOpen} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, gap: 16, alignItems: 'center' }}>
+        {drawingOpen ? (
+          <>
+            <Text style={{ fontFamily: monoBold, fontSize: 18, color: t.accent, textAlign: 'center', maxWidth: 200 }}>
+              What's happening?
+            </Text>
             <DrawPad strokes={drawing} onChange={setDrawing} size={size} />
-          ) : (
-            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-              contentContainerStyle={{ padding: 20, gap: 16, alignItems: 'center' }}>
-              {photo && (
-                <Image source={{ uri: photo }} accessibilityLabel="Your photo"
-                  style={{ width: size, height: size, borderRadius: 28 }} />
-              )}
-              {!!drawing.length && (
-                <View style={{ backgroundColor: t.card, borderRadius: 28, overflow: 'hidden' }}>
-                  <Doodle strokes={drawing} size={size} />
-                </View>
-              )}
-              <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <Pill label={photo ? 'Retake' : 'Camera'} onPress={() => takePhoto().then((u) => u && setPhoto(u))} />
-                <Pill label={drawing.length ? 'Edit drawing' : 'Draw'} onPress={() => setDrawingOpen(true)} />
-                {photo && <Pill label="Remove photo" onPress={() => setPhoto(null)} />}
-              </View>
-              <TextInput value={text} onChangeText={setText} multiline placeholder="What's happening?"
-                placeholderTextColor={t.dim} accessibilityLabel="Entry text"
-                style={{ alignSelf: 'stretch', minHeight: 120, textAlign: 'center', textAlignVertical: 'top',
-                  fontFamily: mono, fontSize: 18, lineHeight: 26, color: t.text }} />
-              {entry && <Pill label="Delete entry" onPress={remove} />}
-            </ScrollView>
-          )}
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </Modal>
+          </>
+        ) : (
+          <>
+            {photo && <Image source={{ uri: photo }} accessibilityLabel="Your photo" style={{ width: size, height: size, borderRadius: 32 }} />}
+            {!!drawing.length && <Doodle strokes={drawing} size={photo ? size * 0.7 : size} />}
+            {!photo && !drawing.length && (
+              <Pressable onPress={() => setDrawingOpen(true)} accessibilityRole="button" accessibilityLabel="Draw"
+                style={{ width: size, height: size * 0.7, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+                <Icon name="flower" color={t.accent} size={128} width={0.7} />
+                <Text style={{ fontFamily: mono, fontSize: 14, color: t.dim }}>tap to doodle</Text>
+              </Pressable>
+            )}
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Pill icon="camera" label={photo ? 'Retake' : 'Photo'} onPress={() => takePhoto().then((u) => u && setPhoto(u))} />
+              <Pill icon="pencil" label={drawing.length ? 'Edit drawing' : 'Draw'} onPress={() => setDrawingOpen(true)} />
+              {photo && <Pill icon="close" label="Photo" a11y="Remove photo" onPress={() => setPhoto(null)} />}
+            </View>
+            <Text style={{ fontFamily: mono, fontSize: 13, color: t.dim }}>{date}</Text>
+            <TextInput value={text} onChangeText={setText} multiline placeholder="write a little something"
+              placeholderTextColor={t.dim} accessibilityLabel="Entry text"
+              style={{ alignSelf: 'stretch', minHeight: 96, textAlign: 'center', textAlignVertical: 'top',
+                fontFamily: mono, fontSize: 17, lineHeight: 26, color: t.text }} />
+            {entry && (
+              <Pill icon="trash" label="Delete" a11y="Delete entry"
+                onPress={() => confirmDelete('Delete this entry?', () => { deleteEntry(entry); onClose(); })} />
+            )}
+          </>
+        )}
+      </ScrollView>
+    </Sheet>
   );
 }
